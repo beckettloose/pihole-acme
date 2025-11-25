@@ -1,0 +1,10 @@
+# env file
+.env
+
+# pihole cert
+tls.pem
+
+# macOS things
+.DS_Store
+
+data/

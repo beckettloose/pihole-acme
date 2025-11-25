@@ -1,0 +1,36 @@
+services:
+  pihole:
+    hostname: pihole-02
+    image: pihole/pihole:${PIHOLE_DOCKER_TAG:-latest}
+    restart: always
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      # - "67:67/udp" # Only required if you are using Pi-hole as your DHCP server
+      - "8080:80/tcp" # pihole backup http entrypoint
+      - "443:443/tcp" # pihole primary https entrypoint
+    environment:
+      FTLCONF_webserver_api_password: ${FTLCONF_webserver_api_password}
+      FTLCONF_dns_listeningMode: 'all'
+    volumes:
+      - './data/etc-pihole:/etc/pihole'
+      # - './etc-dnsmasq.d:/etc/dnsmasq.d'
+      - './data/tls.pem:/etc/pihole/tls.pem'
+    cap_add:
+      #- NET_ADMIN # Required if you are using Pi-hole as your DHCP server, else not needed
+      - SYS_NICE
+  nginx:
+    image: nginx:latest
+    # Use environment variables in nginx config
+    command: /bin/bash -c "envsubst < /etc/nginx/conf.d/acme-pihole.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"
+    restart: always
+    ports:
+      - "80:80/tcp" # Nginx http entrypoint
+    volumes:
+      - ./data/nginx_webroot:/usr/share/nginx/html
+      - ./data/pihole.nginx.conf:/etc/nginx/conf.d/acme-pihole.conf.template
+  acme_client:
+    build: ./acme_client
+    restart: always
+    volumes:
+      - ./data/acme:/acme
